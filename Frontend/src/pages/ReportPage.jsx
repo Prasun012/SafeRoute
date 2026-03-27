@@ -4,10 +4,22 @@ import MapView from '../components/map/MapView.jsx'
 import { createReport, listReports } from '../lib/api.js'
 
 const TYPES = ['Crime', 'Accident', 'Lighting', 'Police']
+const QUICK_TAGS = [
+  'Poor Lighting',
+  'Heavy Traffic',
+  'Lack of Sidewalks',
+  'Felt Watched/Followed',
+  'Aggressive Behavior',
+  'Obstructions',
+  'Excellent Lighting/Visibility',
+  'Quiet & Calm',
+]
 
 export default function ReportPage() {
   const [type, setType] = useState('Crime')
   const [description, setDescription] = useState('')
+  const [safetyScore, setSafetyScore] = useState(null)
+  const [quickTags, setQuickTags] = useState([])
   const [location, setLocation] = useState(null)
   const [picking, setPicking] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -32,15 +44,30 @@ export default function ReportPage() {
     refresh()
   }, [])
 
+  function toggleTag(tag) {
+    setQuickTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    )
+  }
+
   async function onSubmit() {
     setError('')
     setSuccess('')
     setSaving(true)
     try {
       if (!location) throw new Error('Pick a location on the map')
-      await createReport({ type, location, description })
+      if (!safetyScore) throw new Error('Select your safety score (1-10)')
+      const summary = `Safety score: ${safetyScore}/10${
+        quickTags.length ? ` | Tags: ${quickTags.join(', ')}` : ''
+      }`
+      const finalDescription = description.trim()
+        ? `${summary}\n${description.trim()}`
+        : summary
+      await createReport({ type, location, description: finalDescription })
       setSuccess('Report saved.')
       setDescription('')
+      setSafetyScore(null)
+      setQuickTags([])
       setLocation(null)
       setPicking(false)
       await refresh()
@@ -64,8 +91,63 @@ export default function ReportPage() {
       </div>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1">
-        <Card title="Create a Report">
+        <Card title="Report Your Route Safety">
           <div className="grid gap-3">
+            <div className="text-sm text-slate-700">
+              How safe did you feel on your route just now? (Tap to select)
+            </div>
+
+            <div className="grid grid-cols-5 gap-2">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((score) => (
+                <button
+                  key={score}
+                  type="button"
+                  onClick={() => setSafetyScore(score)}
+                  className={[
+                    'rounded-lg border px-3 py-2 text-sm font-semibold transition',
+                    safetyScore === score
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50',
+                  ].join(' ')}
+                >
+                  {score}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>1-2-3 (Very Unsafe)</span>
+              <span>4-5 (Neutral)</span>
+              <span>6-7-8-9-10 (Very Safe)</span>
+            </div>
+
+            <div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Optional Quick Tags (tap all that apply)
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {QUICK_TAGS.map((tag) => {
+                  const active = quickTags.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTag(tag)}
+                      className={[
+                        'rounded-lg border px-3 py-2 text-left text-sm transition',
+                        active
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                      ].join(' ')}
+                    >
+                      {active ? '[x] ' : '[ ] '}
+                      {tag}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Type
@@ -116,13 +198,13 @@ export default function ReportPage() {
                 className="min-h-28 w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-400"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="What happened? Any details that help others stay safe?"
+                placeholder="Optional details..."
               />
             </div>
 
             <button
               type="button"
-              disabled={saving || description.trim().length < 3}
+              disabled={saving || !safetyScore}
               onClick={onSubmit}
               className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -140,9 +222,8 @@ export default function ReportPage() {
               </div>
             )}
 
-            <div className="text-xs text-slate-500">
-              Reports are stored in MongoDB when configured. If Mongo isn’t set,
-              the API will return an error for report endpoints.
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              Thank you for helping make routes safer for everyone.
             </div>
           </div>
         </Card>
