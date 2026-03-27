@@ -1,4 +1,4 @@
-import mapboxgl from 'mapbox-gl'
+import maplibregl from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 
 function severityColor(severity) {
@@ -35,14 +35,14 @@ export default function MapView({
     const maptilerKey = import.meta.env.VITE_MAPTILER_KEY ?? 'zHbEN2EV4ykqUWevQDN6'
     if (!maptilerKey) return
 
-    const map = new mapboxgl.Map({
+    const map = new maplibregl.Map({
       container: containerRef.current,
       // Use MapTiler tiles via a Mapbox-GL compatible style.json
       style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${maptilerKey}`,
       center: [-122.4194, 37.7749],
       zoom: 12,
     })
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }))
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }))
 
     if (onPickLocation) {
       map.on('click', (e) => {
@@ -76,11 +76,11 @@ export default function MapView({
       el.style.border = '2px solid white'
       el.style.boxShadow = '0 2px 10px rgba(0,0,0,0.25)'
 
-      const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
+      const popup = new maplibregl.Popup({ offset: 12 }).setHTML(
         `<div style="font-weight:600">${layerEmoji(p.layer)}</div><div style="font-size:12px;color:#334155">${p.label}</div>`
       )
 
-      const marker = new mapboxgl.Marker({ element: el })
+      const marker = new maplibregl.Marker({ element: el })
         .setLngLat([p.location.lng, p.location.lat])
         .setPopup(popup)
         .addTo(map)
@@ -96,10 +96,10 @@ export default function MapView({
       el.style.border = '2px solid white'
       el.style.boxShadow = '0 2px 10px rgba(0,0,0,0.25)'
 
-      const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
+      const popup = new maplibregl.Popup({ offset: 12 }).setHTML(
         `<div style="font-weight:600">User report</div><div style="font-size:12px;color:#334155">${r.type}</div><div style="font-size:12px;color:#64748b">${r.description}</div>`
       )
-      const marker = new mapboxgl.Marker({ element: el })
+      const marker = new maplibregl.Marker({ element: el })
         .setLngLat([r.location.lng, r.location.lat])
         .setPopup(popup)
         .addTo(map)
@@ -143,7 +143,7 @@ export default function MapView({
       const coords = route.geometry.coordinates
       const bounds = coords.reduce(
         (b, c) => b.extend(c),
-        new mapboxgl.LngLatBounds(coords[0], coords[0])
+        new maplibregl.LngLatBounds(coords[0], coords[0])
       )
       map.fitBounds(bounds, { padding: 60, duration: 700 })
     }
